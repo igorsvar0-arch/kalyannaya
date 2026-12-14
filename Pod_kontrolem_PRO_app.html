@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Под контролем PRO</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; font-size:17px; background:#f2f2f7; color:#1c1c1e; }
+  .bar { position:sticky; top:0; z-index:50; background:#2f5496; color:#fff; padding:14px 16px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .bar h1 { font-size:18px; font-weight:700; margin:0; }
+  .seg { display:flex; gap:6px; }
+  .seg button { font-size:13px; font-weight:600; padding:7px 12px; border-radius:20px; border:1px solid rgba(255,255,255,.6); background:transparent; color:#fff; cursor:pointer; }
+  .seg button.on { background:#fff; color:#2f5496; }
+  .wrap { padding:12px 14px 40px; }
+  .card { background:#fff; border-radius:14px; padding:12px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size:13px; font-weight:700; color:#2f5496; margin:0 0 8px; text-transform:uppercase; letter-spacing:.3px; }
+  .tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .tab { padding:8px 10px; text-align:center; border-radius:12px; font-size:13px; font-weight:700; color:#2f5496; background:#e8eef7; cursor:pointer; }
+  .tab.on { background:#2f5496; color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th { font-size:10px; text-transform:uppercase; color:#6b7280; text-align:left; padding:5px 4px 4px; font-weight:700; }
+  td { padding:4px 4px; border-bottom:1px solid #eef1f5; vertical-align:middle; }
+  input { width:100%; border:0; background:transparent; font-size:15px; padding:6px 0; font-family:inherit; }
+  input:focus { outline:none; background:#fffbe6; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .money { font-weight:600; }
+  .lbl { color:#555; font-size:14px; }
+  .sumrow td { font-weight:700; background:#f7f9fc; border-top:2px solid #2f5496; }
+  .big { font-size:22px; font-weight:800; color:#c00000; }
+  .muted { color:#8a8a8f; font-size:13px; }
+  .add { display:flex; align-items:center; gap:10px; padding:10px 4px; color:#2f5496; font-weight:700; cursor:pointer; font-size:15px; }
+  .add:active { opacity:.6; }
+  .del { color:#c00000; font-size:16px; cursor:pointer; text-align:center; font-weight:700; padding:4px 0; }
+  .actions { display:flex; gap:8px; margin-top:8px; }
+  .btn { border:none; border-radius:12px; padding:13px 0; font-size:16px; font-weight:700; cursor:pointer; flex:1; }
+  .btn-primary { background:#2f5496; color:#fff; }
+  .btn-ghost { background:#e8eef7; color:#2f5496; }
+  .switch { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  .switch button { flex:1; min-width:72px; padding:9px 0; border-radius:12px; font-size:13px; font-weight:700; border:1px solid #d8dce4; background:#fff; color:#2f5496; cursor:pointer; }
+  .switch button.on { background:#2f5496; color:#fff; border-color:#2f5496; }
+  .hide { display:none !important; }
+  #toast { position:fixed; left:16px; right:16px; bottom:24px; background:#1c1c1e; color:#fff; padding:12px 16px; border-radius:12px; font-size:14px; text-align:center; z-index:99; opacity:0; transition:opacity .25s; pointer-events:none; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <h1 id="barTitle">Кофейня PRO</h1>
+  <div class="seg">
+    <button id="bCafe" class="on" onclick="setBiz('cafe')">Кофейня</button>
+    <button id="bHook" onclick="setBiz('hookah')">Кальянная</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="card" id="c-svod">
+    <div class="tabs">
+      <div class="tab on" onclick="showTab('svod')">Сводка</div>
+      <div class="tab" onclick="showTab('vyr')">Выручка</div>
+      <div class="tab" onclick="showTab('rash')">Расходы</div>
+      <div class="tab" onclick="showTab('zak')">Закупки</div>
+      <div class="tab" onclick="showTab('spis')">Списания</div>
+      <div class="tab" onclick="showTab('per')">Персонал</div>
+      <div class="tab" onclick="showTab('audit')">Аудит</div>
+      <div class="tab" onclick="showTab('plan')">План</div>
+    </div>
+    <div style="font-size:13px;color:#555;margin:2px 0 10px">Месяц — текстом. Дни — числами. Тапните и поправьте. Всё считается само.</div>
+    <table>
+      <tr><td class="lbl">Месяц</td><td colspan="2"><input value="Декабрь 2026" onchange="D.month=this.value;saveAll()"></td></tr>
+      <tr><td class="lbl">Начальный день</td><td colspan="2"><input type="number" min="1" max="31" value="1" onchange="D.d1=+this.value||1;saveAll()"></td></tr>
+      <tr><td class="lbl">Конечный день</td><td colspan="2"><input type="number" min="1" max="31" value="31" onchange="D.d2=+this.value||31;saveAll()"></td></tr>
+      <tr class="sumrow"><td>Выручка</td><td class="num money" id="svVyr">0</td></tr>
+      <tr><td class="lbl">Чеков, шт</td><td class="num" id="svChk">0</td></tr>
+      <tr><td class="lbl">Средний чек</td><td class="num money" id="svAvg">0</td></tr>
+      <tr><td class="lbl">Расходы</td><td class="num money" id="svRash">0</td></tr>
+      <tr><td class="lbl">Закупки</td><td class="num money" id="svZak">0</td></tr>
+      <tr><td class="lbl">Списания</td><td class="num money" id="svSpis">0</td></tr>
+      <tr><td class="lbl">ФОТ</td><td class="num money" id="svFot">0</td></tr>
+      <tr class="sumrow"><td>Финансовый результат</td><td class="num big" id="svFin">0</td></tr>
+      <tr><td class="lbl">Балл аудита</td><td class="num" id="svAudit">0%</td></tr>
+    </table>
+  </div>
+
+  <div class="card hide" id="c-vyr"><h2>Выручка</h2><div style="font-size:13px;color:#555;margin:2px 0 8px">День — число. Месяц — текст. Сумма и чеков — числа.</div><div id="vyrBody"></div><div class="add" onclick="addVyr()">+ добавить строку</div></div>
+
+  <div class="card hide" id="c-rash"><h2>Расходы</h2><div id="rashBody"></div><div class="add" onclick="addRash()">+ добавить строку</div></div>
+
+  <div class="card hide" id="c-zak"><h2>Закупки</h2><div style="font-size:13px;color:#555;margin:2px 0 8px">План недели — число. Отклонение таблица считает сама.</div><div id="zakBody"></div><div class="add" onclick="addZak()">+ добавить строку</div></div>
+
+  <div class="card hide" id="c-spis"><h2>Списания</h2><div id="spisBody"></div><div class="add" onclick="addSpis()">+ добавить строку</div></div>
+
+  <div class="card hide" id="c-per"><h2>Персонал (ФОТ)</h2><div id="perBody"></div><div class="add" onclick="addPer()">+ добавить строку</div></div>
+
+  <div class="card hide" id="c-audit"><h2>Аудит — 20 вопросов</h2><div style="font-size:13px;color:#555;margin:2px 0 8px">В клетке напишите: да или нет.</div><div id="auditBody"></div></div>
+
+  <div class="card hide" id="c-plan"><h2>План улучшений — 30 дней</h2><div id="planBody"></div></div>
+
+  <div class="actions">
+    <button class="btn btn-primary" onclick="saveAll()">Сохранить</button>
+    <button class="btn btn-ghost" onclick="resetData()">Сбросить пример</button>
+  </div>
+  <div class="muted" style="margin-top:8px">Данные хранятся на этом телефоне.</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+var BIZ="cafe";
+function KEY(){ return "pkpro2_"+BIZ; }
+
+function defData(){
+  return {
+    month:"Декабрь 2026", d1:1, d2:31,
+    vyr:[{d:1,m:"Декабрь 2026",s:1500,c:3,ch:"зал"}],
+    rash:[{d:1,m:"Декабрь 2026",s:45000,t:"аренда"}],
+    zak:[{d:1,m:"Декабрь 2026",what:"молоко",s:38000,plan:40000,rest:120}],
+    spis:[{d:1,m:"Декабрь 2026",s:1200,why:"порча"}],
+    per:[{d:1,m:"Декабрь 2026",who:"Анна",rate:4500,shifts:6}],
+    audit:Array(20).fill(""),
+    plan:[]
+  };
+}
+var D=defData();
+
+function loadBiz(){
+  try{ var raw=localStorage.getItem(KEY()); if(raw){ var p=JSON.parse(raw); for(var k in p) D[k]=p[k]; } }catch(e){}
+  if(!D.audit || D.audit.length!==20) D.audit=Array(20).fill("");
+  initPlan();
+}
+function saveAll(){
+  try{ localStorage.setItem(KEY(),JSON.stringify(D)); }catch(e){}
+  renderAll();
+  calcSvod();
+  toast("Сохранено");
+}
+
+/* ---------- бизнес ---------- */
+function setBiz(b){
+  BIZ=b;
+  document.getElementById("bCafe").className=b==="cafe"?"on":"";
+  document.getElementById("bHook").className=b==="hookah"?"on":"";
+  document.getElementById("barTitle").textContent=b==="cafe"?"Кофейня PRO":"Кальянная PRO";
+  loadBiz();
+  renderAll();
+  calcSvod();
+}
+
+/* ---------- вкладки ---------- */
+var TABS=["svod","vyr","rash","zak","spis","per","audit","plan"];
+function showTab(t){
+  TABS.forEach(function(x){
+    document.getElementById("c-"+x).className="card"+(x===t?"":" hide");
+    var tb=document.querySelector('.tab:nth-child('+(TABS.indexOf(x)+1)+')');
+    if(tb) tb.className="tab"+(x===t?" on":"");
+  });
+  if(t==="vyr") renderVyr();
+  if(t==="rash") renderRash();
+  if(t==="zak") renderZak();
+  if(t==="spis") renderSpis();
+  if(t==="per") renderPer();
+  if(t==="audit") renderAudit();
+  if(t==="plan") renderPlan();
+  calcSvod();
+}
+
+/* ---------- рендеры: ТОЛЬКО inline onchange, никакого attach ---------- */
+function esc(v){ return String(v==null?"":v).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+
+function vyrRow(r,i){
+  return '<tr>'+
+    '<td><input type="number" min="1" max="31" value="'+esc(r.d||1)+'" onchange="D.vyr['+i+'].d=+this.value||0;saveAll()"></td>'+
+    '<td><input value="'+esc(r.m||"")+'" placeholder="Декабрь 2026" onchange="D.vyr['+i+'].m=this.value;saveAll()"></td>'+
+    '<td class="num"><input type="number" value="'+esc(r.s||0)+'" class="money" onchange="D.vyr['+i+'].s=+this.value||0;saveAll()"></td>'+
+    '<td class="num"><input type="number" value="'+esc(r.c||0)+'" onchange="D.vyr['+i+'].c=+this.value||0;saveAll()"></td>'+
+    '<td><input value="'+esc(r.ch||"")+'" placeholder="зал" onchange="D.vyr['+i+'].ch=this.value;saveAll()"></td>'+
+    '<td class="del" onclick="delVyr('+i+')">✕</td>'+
+  '</tr>';
+}
+function renderVyr(){
+  var h='<table><tr><th>День</th><th>Месяц</th><th>Сумма</th><th>Чеков</th><th>Канал</th><th></th></tr>';
+  D.vyr.forEach(function(r,i){ h+=vyrRow(r,i); });
+  document.getElementById("vyrBody").innerHTML=h+'</table>';
+}
+function addVyr(){ D.vyr.push({d:1,m:D.month||"Декабрь 2026",s:0,c:0,ch:""}); saveAll(); }
+function delVyr(i){ if(confirm("Удалить строку?")){ D.vyr.splice(i,1); saveAll(); } }
+
+function rashRow(r,i){
+  return '<tr>'+
+    '<td><input type="number" min="1" max="31" value="'+esc(r.d||1)+'" onchange="D.rash['+i+'].d=+this.value||0;saveAll()"></td>'+
+    '<td><input value="'+esc(r.m||"")+'" placeholder="Декабрь 2026" onchange="D.rash['+i+'].m=this.value;saveAll()"></td>'+
+    '<td class="num"><input type="number" value="'+esc(r.s||0)+'" class="money" onchange="D.rash['+i+'].s=+this.value||0;saveAll()"></td>'+
+    '<td><input value="'+esc(r.t||"")+'" placeholder="аренда" onchange="D.rash['+i+'].t=this.value;saveAll()"></td>'+
+    '<td class="del" onclick="delRash('+i+')">✕</td>'+
+  '</tr>';
+}
+function renderRash(){
+  var h='<table><tr><th>День</th><th>Месяц</th><th>Сумма</th><th>Статья</th><th></th></tr>';
+  D.rash.forEach(function(r,i){ h+=rashRow(r,i); });
+  document.getElementById("rashBody").innerHTML=h+'</table>';
+}
+function addRash(){ D.rash.push({d:1,m:D.month||"Декабрь 2026",s:0,t:""}); saveAll(); }
+function delRash(i){ if(confirm("Удалить строку?")){ D.rash.splice(i,1); saveAll(); } }
+
+function zakRow(r,i){
+  return '<tr>'+
+    '<td><input type="number" min="1" max="31" value="'+esc(r.d||1)+'" onchange="D.zak['+i+'].d=+this.value||0;saveAll()"></td>'+
+    '<td><input value="'+esc(r.m||"")+'" placeholder="Декабрь 2026" onchange="D.zak['+i+'].m=this.value;saveAll()"></td>'+
+    '<td><input value="'+esc(r.what||"")+'" placeholder="что купили" onchange="D.zak['+i+'].what=this.value;saveAll()"></td>'+
+    '<td class="num"><input type="number" value="'+esc(r.s||0)+'" class="money" onchange="D.zak['+i+'].s=+this.value||0;saveAll()"></td>'+
+    '<td class="num"><input type="number" value="'+esc(r.plan||0)+'" onchange="D.zak['+i+'].plan=+this.value||0;saveAll()"></td>'+
+    '<td class="num">'+fmtNum((+r.s||0)-(+r.plan||0))+'</td>'+
+    '<td class="num"><input type="number" value="'+esc(r.rest||0)+'" onchange="D.zak['+i+'].rest=+this.value||0;saveAll()"></td>'+
+    '<td class="del" onclick="delZak('+i+')">✕</td>'+
+  '</tr>';
+}
+function renderZak(){
+  var h='<table><tr><th>День</th><th>Месяц</th><th>Что</th><th>Сумма</th><th>План нед.</th><th>Откл.</th><th>Ост.факт</th><th></th></tr>';
+  D.zak.forEach(function(r,i){ h+=zakRow(r,i); });
+  document.getElementById("zakBody").innerHTML=h+'</table>';
+}
+function addZak(){ D.zak.push({d:1,m:D.month||"Декабрь 2026",what:"",s:0,plan:0,rest:0}); saveAll(); }
+function delZak(i){ if(confirm("Удалить строку?")){ D.zak.splice(i,1); saveAll(); } }
+
+function spisRow(r,i){
+  return '<tr>'+
+    '<td><input type="number" min="1" max="31" value="'+esc(r.d||1)+'" onchange="D.spis['+i+'].d=+this.value||0;saveAll()"></td>'+
+    '<td><input value="'+esc(r.m||"")+'" placeholder="Декабрь 2026" onchange="D.spis['+i+'].m=this.value;saveAll()"></td>'+
+    '<td class="num"><input type="number" value="'+esc(r.s||0)+'" class="money" onchange="D.spis['+i+'].s=+this.value||0;saveAll()"></td>'+
+    '<td><input value="'+esc(r.why||"")+'" placeholder="порча" onchange="D.spis['+i+'].why=this.value;saveAll()"></td>'+
+    '<td class="del" onclick="delSpis('+i+')">✕</td>'+
+  '</tr>';
+}
+function renderSpis(){
+  var h='<table><tr><th>День</th><th>Месяц</th><th>Сумма</th><th>Причина</th><th></th></tr>';
+  D.spis.forEach(function(r,i){ h+=spisRow(r,i); });
+  document.getElementById("spisBody").innerHTML=h+'</table>';
+}
+function addSpis(){ D.spis.push({d:1,m:D.month||"Декабрь 2026",s:0,why:""}); saveAll(); }
+function delSpis(i){ if(confirm("Удалить строку?")){ D.spis.splice(i,1); saveAll(); } }
+
+function perRow(r,i){
+  var acc=(+r.rate||0)*(+r.shifts||0);
+  return '<tr>'+
+    '<td><input type="number" min="1" max="31" value="'+esc(r.d||1)+'" onchange="D.per['+i+'].d=+this.value||0;saveAll()"></td>'+
+    '<td><input value="'+esc(r.m||"")+'" placeholder="Декабрь 2026" onchange="D.per['+i+'].m=this.value;saveAll()"></td>'+
+    '<td><input value="'+esc(r.who||"")+'" placeholder="ФИО" onchange="D.per['+i+'].who=this.value;saveAll()"></td>'+
+    '<td class="num"><input type="number" value="'+esc(r.rate||0)+'" class="money" onchange="D.per['+i+'].rate=+this.value||0;saveAll()"></td>'+
+    '<td class="num"><input type="number" value="'+esc(r.shifts||0)+'" onchange="D.per['+i+'].shifts=+this.value||0;saveAll()"></td>'+
+    '<td class="num money">'+fmtNum(acc)+'</td>'+
+    '<td class="del" onclick="delPer('+i+')">✕</td>'+
+  '</tr>';
+}
+function renderPer(){
+  var h='<table><tr><th>День</th><th>Месяц</th><th>ФИО</th><th>Ставка</th><th>Смен</th><th>Начислено</th><th></th></tr>';
+  D.per.forEach(function(r,i){ h+=perRow(r,i); });
+  document.getElementById("perBody").innerHTML=h+'</table>';
+}
+function addPer(){ D.per.push({d:1,m:D.month||"Декабрь 2026",who:"",rate:0,shifts:0}); saveAll(); }
+function delPer(i){ if(confirm("Удалить строку?")){ D.per.splice(i,1); saveAll(); } }
+
+/* ---------- аудит: inline onchange ---------- */
+var AUDIT_Q=[
+ "Касса закрывается без расхождения по каждой смене",
+ "Выручка дня внесена в тот же день",
+ "Чеки доставка/зал разделены",
+ "Списания с причиной, не общей суммой",
+ "Закупка недели не превышает план > 10%",
+ "Остаток по факту сходится с учётом ±5%",
+ "Просрочка списывается с записью причины",
+ "График персонала на неделю вперёд",
+ "Факт часов совпадает с графиком < 10%",
+ "Новый сотрудник — инструктаж до первой смены",
+ "Стандарт рецепта на рабочем месте",
+ "Температура холодильника записана",
+ "Средний чек за неделю сравнен с прошлой",
+ "План выручки известен бариста",
+ "Выполнение плана за вчера > 90%",
+ "Жалоба гостя разобрана",
+ "Возвраты/скидки отдельной строкой",
+ "Эквайринг сверен с кассой",
+ "Смена сдана по чек-листу",
+ "Владелец видел Сводку за неделю"
+];
+function renderAudit(){
+  var h='<table>';
+  AUDIT_Q.forEach(function(q,i){
+    h+='<tr><td class="lbl" style="width:84%">'+esc(q)+'</td><td style="width:16%"><input value="'+esc(D.audit[i]||"")+'" placeholder="да/нет" onchange="D.audit['+i+']=this.value;saveAll()"></td></tr>';
+  });
+  document.getElementById("auditBody").innerHTML=h+'</table>';
+}
+
+/* ---------- план ---------- */
+function initPlan(){
+  var base=[
+    [1,"Снять остатки по складу — «Закупки»","Владелец","в работе",""],
+    [2,"Внести выручку за 7 дней: день числом, месяц текстом","Владелец","",""],
+    [3,"Средний чек и финрезультат в Сводке — записать как базу","Владелец","",""],
+    [4,"План закупок на неделю (столбец «План нед.»)","Владелец","",""],
+    [5,"Списания: топ-3 причины","Владелец","",""],
+    [6,"Стандарт рецепта на рабочее место","Старший бариста","",""],
+    [7,"Инструктаж новому сотруднику до первой смены","Старший бариста","",""],
+    [8,"Эквайринг vs касса за вчера","Владелец","",""],
+    [9,"Чеки зал/доставка/кофе с собой разделить","Владелец","",""],
+    [10,"Температура холодильника утром","Бариста","",""],
+    [11,"ФОТ за неделю и % от выручки","Владелец","",""],
+    [12,"График персонала на неделю — до пятницы","Владелец","",""],
+    [13,"Средний чек неделя к неделе","Владелец","",""],
+    [14,"Жалоба гостя за неделю — разобрать","Старший бариста","",""],
+    [15,"Возвраты отдельной строкой","Владелец","",""],
+    [16,"Остатки повторно — сравнить ±5%","Владелец","",""],
+    [17,"План выручки на неделю — сказать бариста","Владелец","",""],
+    [18,"Выполнение плана за вчера > 90%","Владелец","",""],
+    [19,"Аттестация по рецептам (5 позиций)","Старший бариста","",""],
+    [20,"Списать просрочку с причиной","Владелец","",""],
+    [21,"Факт часов vs график < 10%","Владелец","",""],
+    [22,"Касса с нулевым расхождением","Владелец","",""],
+    [23,"Сводка за неделю: финрезультат","Владелец","",""],
+    [24,"Убрать одну лишнюю закупку недели","Владелец","",""],
+    [25,"3 цифры: выручка, средний чек, списания %","Владелец","",""],
+    [26,"Балл аудита — цель > 80%","Владелец","",""],
+    [27,"Фото рабочего места до/после","Старший бариста","",""],
+    [28,"Вторая инвентаризация vs день 1","Владелец","",""],
+    [29,"3 решения на следующий месяц","Владелец","",""],
+    [30,"Показать Сводку команде — 5 минут","Владелец","",""]
+  ];
+  if(!D.plan || !D.plan.length) D.plan=base.map(function(x){return {day:x[0],act:x[1],who:x[2],st:x[3],res:x[4]};});
+}
+function renderPlan(){
+  var h='<table><tr><th>День</th><th>Действие</th><th>Кто</th><th>Статус</th><th>Результат</th></tr>';
+  D.plan.forEach(function(p,i){
+    h+='<tr><td>'+esc(p.day)+'</td><td>'+esc(p.act)+'</td><td>'+esc(p.who)+'</td><td><input value="'+esc(p.st||"")+'" placeholder="в работе/готово" onchange="D.plan['+i+'].st=this.value;saveAll()"></td><td><input value="'+esc(p.res||"")+'" onchange="D.plan['+i+'].res=this.value;saveAll()"></td></tr>';
+  });
+  document.getElementById("planBody").innerHTML=h+'</table>';
+}
+
+/* ---------- сводка ---------- */
+function inRange(r){ var dd=+r.d||0; return dd>=+D.d1 && dd<=+D.d2 && r.m===D.month; }
+function calcSvod(){
+  var vyr=D.vyr.filter(inRange).reduce(function(a,r){return a+(+r.s||0);},0);
+  var chk=D.vyr.filter(inRange).reduce(function(a,r){return a+(+r.c||0);},0);
+  var rash=D.rash.filter(inRange).reduce(function(a,r){return a+(+r.s||0);},0);
+  var zak=D.zak.filter(inRange).reduce(function(a,r){return a+(+r.s||0);},0);
+  var spis=D.spis.filter(inRange).reduce(function(a,r){return a+(+r.s||0);},0);
+  var fot=D.per.filter(inRange).reduce(function(a,r){return a+(+r.rate||0)*(+r.shifts||0);},0);
+  var fin=vyr-rash-zak-spis-fot;
+  var avg=chk>0?vyr/chk:0;
+  var yes=D.audit.filter(function(x){return String(x).trim().toLowerCase()==="да";}).length;
+  setText("svVyr",fmtNum(vyr));
+  setText("svChk",chk);
+  setText("svAvg",avg.toFixed(2));
+  setText("svRash",fmtNum(rash));
+  setText("svZak",fmtNum(zak));
+  setText("svSpis",fmtNum(spis));
+  setText("svFot",fmtNum(fot));
+  setText("svFin",fmtNum(fin));
+  setText("svAudit",(yes/20*100).toFixed(0)+"%");
+}
+function setText(id,v){ var el=document.getElementById(id); if(el) el.textContent=v; }
+function fmtNum(n){ return (n||0).toLocaleString("ru-RU"); }
+
+/* ---------- сброс ---------- */
+function resetData(){
+  if(!confirm("Стереть все данные и вернуть пример?")) return;
+  localStorage.removeItem(KEY());
+  D=defData(); initPlan();
+  renderAll(); calcSvod(); toast("Пример возвращён");
+}
+
+/* ---------- тост ---------- */
+var toastT=null;
+function toast(m){ var el=document.getElementById("toast"); el.textContent=m; el.className="show"; clearTimeout(toastT); toastT=setTimeout(function(){el.className="";},1600); }
+
+/* ---------- рендер всего ---------- */
+function renderAll(){
+  renderVyr(); renderRash(); renderZak(); renderSpis(); renderPer(); renderAudit(); renderPlan();
+}
+
+/* ---------- старт ---------- */
+window.addEventListener("load",function(){
+  loadBiz();
+  renderAll();
+  calcSvod();
+  showTab("svod");
+  // поля Сводки уже inline onchange — ничего не вешаем
+  toast("Кофейня PRO — данные на телефоне");
+});
+</script>
+</body>
+</html>
